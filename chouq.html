@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>今天喝哪个奶茶？</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "Heiti SC", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #ff9d6c, #ff6c8c);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 15px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 30px 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #ff6c8c;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666666;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        /* 抽签容器样式 */
+        .draw-box {
+            height: 180px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .draw-bg {
+            width: 100%;
+            height: 120px;
+            border: 2px dashed #ffd1dc;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 签样式 */
+        .lottery {
+            width: 80%;
+            height: 80px;
+            line-height: 80px;
+            background: #fff0f3;
+            border-radius: 10px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #ff6c8c;
+            text-align: center;
+            position: absolute;
+            transition: all 0.1s ease;
+            opacity: 0;
+        }
+
+        /* 抽签动画类 */
+        .lottery.shake {
+            animation: shake 0.08s infinite;
+            opacity: 1;
+        }
+
+        @keyframes shake {
+            0% { transform: translateY(0) rotate(1deg); }
+            50% { transform: translateY(-5px) rotate(-1deg); }
+            100% { transform: translateY(5px) rotate(0deg); }
+        }
+
+        .empty-tip {
+            font-size: 16px;
+            color: #999999;
+            font-weight: normal;
+        }
+
+        .btn {
+            width: 100%;
+            height: 50px;
+            border: none;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .btn-draw {
+            background: #ff6c8c;
+            color: #ffffff;
+        }
+
+        .btn-draw:hover, .btn-draw:active {
+            background: #ff4a70;
+            transform: translateY(-2px);
+        }
+
+        .btn-draw.disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-manage {
+            background: #f5f5f5;
+            color: #666666;
+        }
+
+        .btn-manage:hover, .btn-manage:active {
+            background: #eeeeee;
+            transform: translateY(-2px);
+        }
+
+        /* 品牌管理弹窗样式 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 380px;
+            background: #ffffff;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            color: #333333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #newBrand {
+            flex: 1;
+            height: 45px;
+            padding: 0 15px;
+            border: 1px solid #dddddd;
+            border-radius: 20px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        #newBrand:focus {
+            border-color: #ff6c8c;
+        }
+
+        #addBrand {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #ff6c8c;
+            color: #ffffff;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .brand-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .brand-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .brand-name {
+            color: #333333;
+            font-size: 16px;
+        }
+
+        .delete-brand {
+            color: #ff4444;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .modal-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            height: 40px;
+            border: none;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .btn-close {
+            background: #f5f5f5;
+            color: #666666;
+        }
+
+        .btn-save {
+            background: #ff6c8c;
+            color: #ffffff;
+        }
+
+        /* 适配小屏手机 */
+        @media (max-width: 375px) {
+            .container {
+                padding: 25px 20px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            .lottery {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>今天喝哪个奶茶？</h1>
+        <p class="subtitle">选择困难症救星 | 抽签决定你的今日奶茶</p>
+        <!-- 抽签区域 -->
+        <div class="draw-box">
+            <div class="draw-bg">
+                <p class="empty-tip" id="emptyTip">点击下方按钮开始抽签</p>
+                <div class="lottery" id="lottery"></div>
+            </div>
+        </div>
+        <button class="btn btn-draw" id="drawBtn">抽签决定奶茶</button>
+        <button class="btn btn-manage" id="manageBtn">管理奶茶品牌</button>
+    </div>
+
+    <!-- 品牌管理弹窗 -->
+    <div class="modal" id="brandModal">
+        <div class="modal-content">
+            <h2 class="modal-title">管理奶茶品牌</h2>
+            <div class="input-group">
+                <input type="text" id="newBrand" placeholder="输入新的奶茶品牌">
+                <button id="addBrand">+</button>
+            </div>
+            <div class="brand-list" id="brandList"></div>
+            <div class="modal-btns">
+                <button class="modal-btn btn-close" id="closeModal">关闭</button>
+                <button class="modal-btn btn-save" id="saveBrands">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化默认奶茶品牌列表
+        let milkTeaBrands = [
+            "喜茶", "奈雪的茶", "蜜雪冰城", "古茗", "沪上阿姨",
+            "茶百道", "一点点", "CoCo都可", "瑞幸咖啡（奶茶类）", "霸王茶姬"
+        ];
+        let savedBrands = localStorage.getItem("milkTeaBrands");
+        
+        // 优先读取本地存储的品牌
+        if (savedBrands) {
+            try {
+                milkTeaBrands = JSON.parse(savedBrands);
+            } catch (e) {
+                console.error("读取本地品牌失败，使用默认列表", e);
+            }
+        }
+
+        // 获取DOM元素
+        const drawBtn = document.getElementById("drawBtn");
+        const manageBtn = document.getElementById("manageBtn");
+        const emptyTip = document.getElementById("emptyTip");
+        const lottery = document.getElementById("lottery");
+        const brandModal = document.getElementById("brandModal");
+        const closeModal = document.getElementById("closeModal");
+        const addBrand = document.getElementById("addBrand");
+        const newBrand = document.getElementById("newBrand");
+        const brandList = document.getElementById("brandList");
+        const saveBrands = document.getElementById("saveBrands");
+
+        // 渲染品牌列表
+        function renderBrandList() {
+            brandList.innerHTML = "";
+            if (milkTeaBrands.length === 0) {
+                brandList.innerHTML = "<p style='color:#999;text-align:center;'>暂无奶茶品牌</p>";
+                return;
+            }
+            milkTeaBrands.forEach((brand, index) => {
+                const brandItem = document.createElement("div");
+                brandItem.className = "brand-item";
+                brandItem.innerHTML = `
+                    <span class="brand-name">${brand}</span>
+                    <span class="delete-brand" data-index="${index}">×</span>
+                `;
+                brandList.appendChild(brandItem);
+            });
+
+            // 绑定删除事件
+            document.querySelectorAll(".delete-brand").forEach(btn => {
+                btn.addEventListener("click", function() {
+                    const index = parseInt(this.getAttribute("data-index"));
+                    milkTeaBrands.splice(index, 1);
+                    renderBrandList();
+                });
+            });
+        }
+
+        // 抽签核心功能
+        function drawLottery() {
+            if (milkTeaBrands.length === 0) {
+                emptyTip.style.display = "block";
+                emptyTip.textContent = "暂无可用奶茶品牌，先去添加吧～";
+                lottery.style.opacity = "0";
+                return;
+            }
+
+            // 隐藏提示文字，按钮置灰防止重复点击
+            emptyTip.style.display = "none";
+            drawBtn.classList.add("disabled");
+            drawBtn.disabled = true;
+
+            // 添加抽签摇晃动画
+            lottery.classList.add("shake");
+            lottery.style.opacity = "1";
+
+            // 随机切换品牌，模拟抽签过程
+            let times = 0;
+            const maxTimes = 30; // 摇晃次数
+            const interval = 80; // 切换间隔
+            const timer = setInterval(() => {
+                const randomIndex = Math.floor(Math.random() * milkTeaBrands.length);
+                lottery.textContent = milkTeaBrands[randomIndex];
+                times++;
+                if (times >= maxTimes) {
+                    clearInterval(timer);
+                    // 停止摇晃，定格最终结果
+                    lottery.classList.remove("shake");
+                    // 恢复按钮状态
+                    setTimeout(() => {
+                        drawBtn.classList.remove("disabled");
+                        drawBtn.disabled = false;
+                    }, 500);
+                }
+            }, interval);
+        }
+
+        // 打开品牌管理弹窗
+        manageBtn.addEventListener("click", () => {
+            renderBrandList();
+            brandModal.style.display = "flex";
+            newBrand.value = "";
+        });
+
+        // 关闭品牌管理弹窗
+        closeModal.addEventListener("click", () => {
+            brandModal.style.display = "none";
+        });
+
+        // 点击弹窗外部关闭
+        brandModal.addEventListener("click", (e) => {
+            if (e.target === brandModal) {
+                brandModal.style.display = "none";
+            }
+        });
+
+        // 添加新品牌
+        addBrand.addEventListener("click", () => {
+            const brandValue = newBrand.value.trim();
+            if (brandValue === "") {
+                alert("请输入有效的奶茶品牌名称～");
+                return;
+            }
+            if (milkTeaBrands.includes(brandValue)) {
+                alert("这个品牌已经存在啦～");
+                newBrand.value = "";
+                return;
+            }
+            milkTeaBrands.push(brandValue);
+            renderBrandList();
+            newBrand.value = "";
+        });
+
+        // 回车添加新品牌
+        newBrand.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                addBrand.click();
+            }
+        });
+
+        // 保存品牌列表到本地存储
+        saveBrands.addEventListener("click", () => {
+            localStorage.setItem("milkTeaBrands", JSON.stringify(milkTeaBrands));
+            brandModal.style.display = "none";
+            alert("品牌列表保存成功～");
+        });
+
+        // 绑定抽签按钮事件
+        drawBtn.addEventListener("click", drawLottery);
+    </script>
+</body>
+</html>
